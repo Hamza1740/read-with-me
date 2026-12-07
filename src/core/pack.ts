@@ -30,8 +30,8 @@ export interface DictEntry {
   s: [string, string][];
   /** target-language meanings: [word, romanisation] */
   u?: [string, string][];
-  /** where the target meaning came from: w direct, h via Hindi, r reversed gloss, b from base word */
-  q?: 'w' | 'h' | 'r' | 'b';
+  /** where the target meaning came from: w direct, h via Hindi, r reversed gloss, c AI-written, b from base word */
+  q?: 'w' | 'h' | 'r' | 'c' | 'b';
   /** base word the meaning was borrowed from (q === 'b') */
   b?: string;
 }

@@ -9,6 +9,7 @@ Outputs in public/packs/en-ur/:
   words.json       [lemma, ...] ordered by rank (index + 1 = rank; band = ceil(rank/1000))
   lemmas.json      {form: lemma | [lemma, ...]} for every inflected form we know
   dict-NN.json     {lemma: {s: [[pos, english]...], u: [[urdu, roman]...], q: source}}
+                   q: w direct · h via Hindi · r reversed gloss · c AI-written (urdu-ai.tsv) · b from base word
                    chunked by rank so the most common words load first
   test-words.json  level test: {bands: [[word...] x 20], fake: [pseudo-word...]}
 
@@ -179,6 +180,17 @@ def build(raw: Path, out: Path) -> None:
                         out_s.append([e["p"], g])
         return out_s
 
+    # AI-written Urdu meanings for frequent words no dictionary covers (q = "c").
+    # One line per lemma: "word<TAB>meaning، meaning" ("-" = left blank on purpose).
+    ai_ur = {}
+    ai_file = Path(__file__).with_name("urdu-ai.tsv")
+    if ai_file.exists():
+        for line in ai_file.read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith("#"):
+                w, _, m = line.partition("\t")
+                if m and m != "-":
+                    ai_ur[w] = [x.strip() for x in m.split("،") if x.strip()]
+
     def urdu(lem):
         res, seen, q = [], set(), ""
         for e in wk.get(lem, []):  # direct Urdu translations
@@ -205,6 +217,8 @@ def build(raw: Path, out: Path) -> None:
                     seen.add(u)
                     res.append([u, t["r"]])
                     q = "r"
+        if not res and lem in ai_ur:
+            res, q = [[u, ""] for u in ai_ur[lem]], "c"
         return res[:4], q
 
     # derivational fallback: "logically" has no Urdu but "logical" does

@@ -6,6 +6,7 @@ import type { DictEntry } from '../core/pack';
 const Q_NOTE: Record<string, string> = {
   h: 'via Hindi',
   r: 'approximate',
+  c: 'AI-written, not checked',
 };
 
 export function useEntry(lemma: string | undefined): DictEntry | undefined | null {
@@ -71,7 +72,7 @@ export function Meaning({
             ))}
           </ol>
         ) : (
-          <div className="muted small">This word is rarer than the 20,000 in the word list.</div>
+          <div className="muted small">This word is rarer than the 50,000 in the word list.</div>
         ))}
     </div>
   );
