@@ -48,3 +48,12 @@ describe('side-by-side alignment', () => {
   });
   it('empty translation gives nothing', () => expect(alignParagraphs(2, '  ')).toEqual([undefined, undefined]));
 });
+
+describe('chapter titles', () => {
+  it('keeps "The" capitalised after a chapter number', () => {
+    const body = Array(200).fill('word').join(' ');
+    const text = `CHAPTER I. THE APPEARANCE OF REALITY\n\n${body}\n\nCHAPTER II. THE EXISTENCE OF MATTER\n\n${body}`;
+    const ch = splitChapters(text);
+    expect(ch.map((c) => c.title)).toEqual(['Chapter I. The Appearance of Reality', 'Chapter II. The Existence of Matter']);
+  });
+});

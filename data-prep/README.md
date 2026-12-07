@@ -13,7 +13,7 @@ mv kaikki.org-dictionary-English.jsonl en.jsonl; mv kaikki.org-dictionary-Urdu.j
 mkdir -p ~/nltk_data/corpora && curl -L -o ~/nltk_data/corpora/wordnet.zip \
   https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip && (cd ~/nltk_data/corpora && unzip -o wordnet.zip)
 cd ..
-.venv/bin/python -I data-prep/extract_wiktionary.py raw                       # -> raw/en-min.jsonl, ur-rev.json, hi-ur.json
+.venv/bin/python -I data-prep/extract_wiktionary.py raw                       # -> raw/en-min.jsonl, ur-rev.json, hi-ur.json, en-phrases.jsonl
 .venv/bin/python -I data-prep/build_pack.py raw public/packs/en-ur           # -> the pack
 .venv/bin/python -I data-prep/report_coverage.py public/packs/en-ur book.txt # -> Step 2 report
 ```
@@ -31,14 +31,24 @@ cd ..
 
 ```
    top N  English     Urdu   direct   via hi  reverse
-    1000   100.0%    89.7%    72.0%     8.6%     8.5%
-    5000   100.0%    76.9%    48.1%    10.1%    14.9%
-   10000   100.0%    62.5%    33.8%     8.5%    15.1%
-   20000   100.0%    45.2%    20.3%     6.3%    12.5%
+    1000   100.0%    90.6%    73.4%     8.9%     8.1%
+    5000   100.0%    76.9%    48.9%    10.5%    14.3%
+   10000   100.0%    62.2%    34.1%     8.7%    14.7%
+   20000   100.0%    44.9%    20.4%     6.4%    12.0%
 
-The Problems of Philosophy (Russell): 906 distinct rare lemmas (rank > 3000)
-  with Urdu meaning: 62.3% of distinct, 68.8% of occurrences
+The Problems of Philosophy (Russell): 980 distinct rare lemmas (rank > 3000), 3,372 occurrences
+  with Urdu meaning: 57.3% of distinct, 65.7% of occurrences
+  most frequent with NO Urdu: acquaint, correspond, deduce, probable, intuitive, premise, assert,
+  constitute, wholly, infer, apprehend, constituent, cease, ...
 ```
 
-So about 7 in 10 taps on rare words show Urdu; every tap shows English. The app lets the
+So about 2 in 3 taps on rare words show Urdu; every tap shows English. The app lets the
 user type their own Urdu meaning, which is stored with the word and wins over the pack.
+
+## Pack contents
+
+- 50,000 lemmas (frequency from wordfreq, credited to the grammatical base via lemminflect), ~75,000 word forms
+- English meanings: WordNet 3.0, senses ordered by corpus frequency
+- ~15,900 phrases from Wiktionary multi-word entries (~4,100 idioms). Only idioms are marked in the reader,
+  and `phrase-no-mark.txt` lists idioms that are too often literal to mark
+- Level-test words: 20 frequency bands of 1,000, plus pseudowords (trigram-filtered, not near a real word)

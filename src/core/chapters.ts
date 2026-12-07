@@ -99,7 +99,10 @@ function titleCase(s: string): string {
   return s
     .toLowerCase()
     .replace(/\b([a-z])/g, (m) => m.toUpperCase())
-    .replace(/\b(Of|The|And|In|On|A|An|To|For)\b/g, (m, _w, i) => (i === 0 ? m : m.toLowerCase()))
+    .replace(/\b(Of|The|And|In|On|A|An|To|For)\b/g, (m, _w, i, str: string) =>
+      // keep the capital at the start and after "Chapter II." / ":" / "—"
+      i === 0 || /[.:—-]\s*$/.test(str.slice(0, i)) ? m : m.toLowerCase(),
+    )
     .replace(/\b([ivxlc]+)\b/gi, (m) => (/^[ivxlc]+$/i.test(m) && m.length <= 6 ? m.toUpperCase() : m));
 }
 

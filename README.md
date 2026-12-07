@@ -11,11 +11,19 @@ underlines only the few rare words, and gives help in one tap. The first languag
 - **Private:** your words and books stay on your phone (with a backup file you control)
 - **No AI service:** all help comes from word lists and dictionaries built into the app
 
+## Screenshots
+
+| Library | Book | Reader | Word popup | Progress |
+|---|---|---|---|---|
+| ![](docs/screenshots/01-home.png) | ![](docs/screenshots/04-book.png) | ![](docs/screenshots/07-reader.png) | ![](docs/screenshots/08-word-popup.png) | ![](docs/screenshots/10-progress.png) |
+
+More in [`docs/screenshots/`](docs/screenshots/). Report on the first build: [`docs/REPORT.md`](docs/REPORT.md).
+
 ## Features
 
 | | |
 |---|---|
-| **Level test** | Adaptive yes/no test (~3 min) with made-up words to catch guessing. Estimates how many of the 20,000 most common words you know |
+| **Level test** | Adaptive yes/no test (~3 min) with made-up words to catch guessing. Estimates how many of the 20,000 most common words you know (the dictionary covers 50,000) |
 | **Add texts** | Paste text, import `.txt` / `.epub`, or **photograph paper pages** (on-device OCR, Tesseract.js) |
 | **Coverage & labels** | Every chapter shows its % of known words: Easy · Just right · Hard · Too hard |
 | **Book prep** | "Learn these 15 words: 91% → 95%": the most frequent unknown words in a chapter, with Urdu + English meanings, a sentence from the book, and a quick card round |
@@ -23,6 +31,9 @@ underlines only the few rare words, and gives help in one tap. The first languag
 | **Notebook** | Saved words with the sentence they came from; auto-known words can be undone |
 | **Review** | Daily Leitner review (1, 2, 4, 8, 16 days), capped at 20 cards |
 | **Progress** | Known words over time, words read per week, lookups per page (goal ≤ 5) |
+| **Phrases** | Idioms (*put up with*, *by and large*) are marked when you know every word but not the phrase; tap any phrase for its meaning |
+| **Side-by-side** | Paste a translation of a chapter and read it paragraph by paragraph under the English |
+| **Share a word list** | Send a friend a book's word counts (no text) so they can see its level and prep for it |
 | **Backup** | Export/import a JSON file |
 
 ## Run it
@@ -38,13 +49,13 @@ The repo includes `.github/workflows/deploy.yml`, which tests, builds and publis
 push to `main`. Turn it on under *Settings → Pages → Source: GitHub Actions*.
 
 Browser checks (Playwright): `npm run build && npx vite preview --port 4173 &` then
-`node scripts/e2e-check.cjs` and `node scripts/e2e-phase2.cjs`.
+`node scripts/e2e-check.cjs`, `node scripts/e2e-phase2.cjs`; `node scripts/screenshots.cjs` redraws the screenshots.
 
 ## How it works
 
-- `data-prep/` (Python, run once) builds the language pack in `public/packs/en-ur/`: 20,000 lemmas ranked by
+- `data-prep/` (Python, run once) builds the language pack in `public/packs/en-ur/`: 50,000 lemmas ranked by
   frequency (wordfreq, summed over word forms), a form→lemma table, English meanings (WordNet) and Urdu meanings
-  (Wiktionary, direct or via Hindi entries' Urdu spellings). See `data-prep/README.md` for the coverage report.
+  (Wiktionary, direct or via Hindi entries' Urdu spellings), and ~15,900 phrases. See `data-prep/README.md` for the coverage report.
 - `src/core/` holds the logic, all pure TypeScript and unit-tested: tokenizer, name detection, coverage,
   adaptive level test, prep ranking, review scheduling, chapter splitting, EPUB reading.
 - `src/db/` is IndexedDB through Dexie: user words, books, chapters, reading sessions, settings.
