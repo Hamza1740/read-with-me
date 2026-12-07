@@ -46,7 +46,7 @@ npm run build      # -> dist/, deployable to any static host
 ```
 
 The repo includes `.github/workflows/deploy.yml`, which tests, builds and publishes to GitHub Pages on every
-push to `main`. Turn it on under *Settings → Pages → Source: GitHub Actions*.
+push to `main`. The site is pushed to the `gh-pages` branch; Pages serves it at https://hamza1740.github.io/read-with-me/.
 
 Browser checks (Playwright): `npm run build && npx vite preview --port 4173 &` then
 `node scripts/e2e-check.cjs`, `node scripts/e2e-phase2.cjs`; `node scripts/screenshots.cjs` redraws the screenshots.
