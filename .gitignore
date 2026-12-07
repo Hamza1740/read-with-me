@@ -5,3 +5,4 @@ raw/
 *.log
 coverage/
 test-results/
+public/tesseract/

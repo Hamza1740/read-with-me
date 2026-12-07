@@ -27,6 +27,8 @@ export interface Settings {
   level: LevelInfo | null;
   reviewCap: number;
   lastBackupAt: number;
+  /** one snapshot of the known-word count per day (for the Progress trend) */
+  knownHistory: { day: string; n: number }[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -44,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   level: null,
   reviewCap: 20,
   lastBackupAt: 0,
+  knownHistory: [],
 };
 
 export async function loadSettings(): Promise<Settings> {
