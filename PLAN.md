@@ -114,3 +114,5 @@ Coverage is **always computed** from `counts` + the current known set, never sto
 9. Phase 2: txt/epub import, chapters, labels, position, OCR scan.
 10. Phase 3: review + stats.
 11. Use it for a week on Russell; fix the top 3 annoyances.
+
+**Status (Dec 7, 2026):** steps 1–10 and Phase 4 are built and tested; step 11 and Phase 5 are next. See [`docs/REPORT.md`](docs/REPORT.md).
