@@ -11,6 +11,16 @@ underlines only the few rare words, and gives help in one tap. The first languag
 - **Private:** your words and books stay on your phone (with a backup file you control)
 - **No AI service:** all help comes from word lists and dictionaries built into the app
 
+## Get the app
+
+- **Web (any phone):** https://hamza1740.github.io/read-with-me/ → *Add to Home screen*
+- **Android:** [ReadWithMe.apk](https://github.com/Hamza1740/read-with-me/raw/downloads/ReadWithMe.apk) (allow "Install unknown apps" once)
+- **iPhone:** use the web app in Safari (*Share → Add to Home Screen*), or sideload
+  [ReadWithMe-unsigned.ipa](https://github.com/Hamza1740/read-with-me/raw/downloads/ReadWithMe-unsigned.ipa) with Sideloadly/AltStore
+
+The Android and iOS apps are the same web app wrapped with Capacitor (`android/`, `ios/`); `.github/workflows/mobile.yml`
+builds both on every push.
+
 ## Screenshots
 
 | Library | Book | Reader | Word popup | Progress |
@@ -55,7 +65,8 @@ Browser checks (Playwright): `npm run build && npx vite preview --port 4173 &` t
 
 - `data-prep/` (Python, run once) builds the language pack in `public/packs/en-ur/`: 50,000 lemmas ranked by
   frequency (wordfreq, summed over word forms), a form→lemma table, English meanings (WordNet) and Urdu meanings
-  (Wiktionary, direct or via Hindi entries' Urdu spellings), and ~15,900 phrases. See `data-prep/README.md` for the coverage report.
+  (Wiktionary, direct or via Hindi entries' Urdu spellings, plus ~4,000 AI-written meanings for frequent words no
+  dictionary covers, labelled in the app), and ~15,900 phrases. See `data-prep/README.md` for the coverage report.
 - `src/core/` holds the logic, all pure TypeScript and unit-tested: tokenizer, name detection, coverage,
   adaptive level test, prep ranking, review scheduling, chapter splitting, EPUB reading.
 - `src/db/` is IndexedDB through Dexie: user words, books, chapters, reading sessions, settings.

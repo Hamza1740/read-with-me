@@ -5,8 +5,8 @@
 The idea holds up. I found 9 mistakes and 11 gaps in the plan, fixed them in a revised plan, and then built
 **Phases 1 to 4** as an offline web app (PWA) with an English→Urdu language pack. On Russell's *The Problems of
 Philosophy*, a reader who knows the 5,000 most common words sees Chapter I at **96.2% (Just right)**. Learning
-the 15 suggested prep words takes it to **97.9%**. Every word has an English meaning, but only about **two thirds
-of rare-word taps show Urdu**. That is the weakest part of the build. The code is on GitHub and the app is live (section 7).
+the 15 suggested prep words takes it to **97.9%**. Every word has an English meaning. Urdu first covered only two
+thirds of rare-word taps; after an update (section 4) it covers **99%** on this book. The code is on GitHub and the app is live (section 7).
 
 ## 1. Review of the plan
 
@@ -54,14 +54,17 @@ Screenshots: [`screenshots/`](screenshots/).
 
 | Top N words | Has English | Has Urdu |
 |---|---|---|
-| 1,000 | 100% | 90.6% |
-| 5,000 | 100% | 76.9% |
-| 10,000 | 100% | 62.2% |
-| 20,000 | 100% | 44.9% |
+| 1,000 | 100% | 95.6% (was 90.6%) |
+| 5,000 | 100% | 93.9% (was 76.9%) |
+| 10,000 | 100% | 88.8% (was 62.2%) |
+| 20,000 | 100% | 65.9% (was 44.9%) |
 
-On Russell, **65.7% of rare-word occurrences have an Urdu meaning**. Common academic words have none, because
-Wiktionary has no Urdu translation for them: *acquaint, deduce, probable, premise, assert, infer, cease, valid*.
-Every word does have an English meaning, and you can type your own Urdu meaning, which then always wins.
+**Update:** the first build had Urdu for only 65.7% of rare-word taps in Russell's book. Common academic words
+had none, because Wiktionary has no Urdu translation for them (*acquaint, deduce, probable, premise, assert,
+infer, cease, valid*). I then wrote Urdu meanings for every word in the top 15,000 that lacked one, plus the
+book's rare words: **4,067 AI-written meanings** in `data-prep/urdu-ai.tsv`. Rare-word taps in the book now show
+Urdu **99.3%** of the time. The app labels these meanings **"AI-written, not checked"**: they give the common
+sense of a word and have not been checked by a native speaker. You can type your own Urdu meaning, which always wins.
 
 ## 5. Decisions I made without you
 
@@ -76,7 +79,7 @@ Every word does have an English meaning, and you can type your own Urdu meaning,
 
 ## 6. Known limitations
 
-1. About a third of rare-word taps show **no Urdu**, only English (see section 4).
+1. About 4,000 Urdu meanings are **AI-written** and not yet checked by a native speaker (see section 4).
 2. Some idioms are marked where the text uses the words literally. You can turn idiom marking off in Settings.
 3. The first visit downloads about **11 MB** (about 4 MB compressed). The OCR data downloads only on first scan.
 4. Coverage counts lemmas, not word families, so labels are about 1–2 points stricter than Nation's figures.
@@ -88,10 +91,15 @@ Every word does have an English meaning, and you can type your own Urdu meaning,
 - App: **https://hamza1740.github.io/read-with-me/** (open in Chrome on your phone, then "Add to Home screen")
 - Every push to `main` runs the tests, builds the app and publishes it to the `gh-pages` branch, which
   GitHub Pages serves. Nothing else needs setting up.
+- **Android app:** [ReadWithMe.apk](https://github.com/Hamza1740/read-with-me/raw/downloads/ReadWithMe.apk), rebuilt on
+  every push. Updates install over the old version and keep your data.
+- **iPhone:** an unsigned `.ipa` is built too, but Apple only installs signed apps: sideload it with your Apple ID
+  (Sideloadly/AltStore, re-sign every 7 days), or use the web app from Safari (*Share → Add to Home Screen*).
+  A proper iPhone install needs an Apple Developer account ($99/year).
 
 ## 8. Suggested next steps
 
 1. Install it on your phone, take the level test, and read one chapter of your Russell book.
 2. Fix the top 3 annoyances from that week (build step 11).
-3. Fill the Urdu gaps for the ~300 most common words with no Urdu, from a hand-checked list.
-4. Phase 5 (Capacitor + ML Kit) only once the reading habit sticks.
+3. Correct any AI-written Urdu meanings you spot (edit `data-prep/urdu-ai.tsv`, or use *Add my own meaning* in the app).
+4. Rest of Phase 5 (native ML Kit OCR, live camera) only once the reading habit sticks; the Capacitor wrapper is done.

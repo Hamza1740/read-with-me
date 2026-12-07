@@ -25,24 +25,26 @@ cd ..
 | `w` | English Wiktionary translation table, Urdu row | Best |
 | `h` | English→Hindi translation, then that Hindi entry's listed Urdu spelling | Good (same spoken word) |
 | `r` | An Urdu Wiktionary entry whose English gloss is this word | OK, sense may be off |
+| `c` | Written by Claude (AI) in `urdu-ai.tsv`, for frequent words no dictionary covers | Good for common senses; not yet checked by a native speaker. The app shows "AI-written, not checked" |
 | `b` | Borrowed from a base word (`b` field), e.g. *logically* from *logical* | Approximate; the app shows "from logical" |
 
-## Coverage report (Dec 7, 2026 build)
+## Coverage report (Dec 7, 2026 build, with `urdu-ai.tsv`)
 
 ```
    top N  English     Urdu   direct   via hi  reverse
-    1000   100.0%    90.6%    73.4%     8.9%     8.1%
-    5000   100.0%    76.9%    48.9%    10.5%    14.3%
-   10000   100.0%    62.2%    34.1%     8.7%    14.7%
-   20000   100.0%    44.9%    20.4%     6.4%    12.0%
+    1000   100.0%    95.6%    73.4%     8.9%     8.1%
+    5000   100.0%    93.9%    48.9%    10.5%    14.3%
+   10000   100.0%    88.8%    34.1%     8.7%    14.7%
+   20000   100.0%    65.9%    20.4%     6.4%    12.0%
 
 The Problems of Philosophy (Russell): 980 distinct rare lemmas (rank > 3000), 3,372 occurrences
-  with Urdu meaning: 57.3% of distinct, 65.7% of occurrences
-  most frequent with NO Urdu: acquaint, correspond, deduce, probable, intuitive, premise, assert,
-  constitute, wholly, infer, apprehend, constituent, cease, ...
+  with Urdu meaning: 98.7% of distinct, 99.3% of occurrences   (65.7% before urdu-ai.tsv)
 ```
 
-So about 2 in 3 taps on rare words show Urdu; every tap shows English. The app lets the
+The rest of "Urdu" in the table above (beyond direct / via hi / reverse) is AI-written (`c`) or borrowed
+from a base word (`b`). `urdu-ai.tsv` covers every word in the top 15,000 that had no Urdu, plus the rare
+words of the Russell test book: 4,067 meanings; names, abbreviations and slang are left blank on purpose.
+Every tap shows English. The app lets the
 user type their own Urdu meaning, which is stored with the word and wins over the pack.
 
 ## Pack contents
