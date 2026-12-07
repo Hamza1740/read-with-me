@@ -48,8 +48,17 @@ export function prepList(
 ): PrepList {
   const cov = coverage(counts, isKnown);
   const target = Math.min(opts.maxTarget, Math.max(opts.minTarget, cov.pct + opts.minGain));
-  const unknown = Object.entries(counts)
-    .filter(([key, n]) => n >= opts.minCount && !keyKnown(key, isKnown))
+  // "running" may be counted as "run" and as "run|running"; learning "run" covers both
+  const grouped: Record<string, { key: string; n: number }> = {};
+  for (const [key, n] of Object.entries(counts)) {
+    if (keyKnown(key, isKnown)) continue;
+    const g = (grouped[primaryLemma(key)] ??= { key, n: 0 });
+    g.n += n;
+    if (key.length < g.key.length) g.key = key; // prefer the plain lemma as the group key
+  }
+  const unknown = Object.values(grouped)
+    .map(({ key, n }) => [key, n] as [string, number])
+    .filter(([, n]) => n >= opts.minCount)
     // most frequent first; ties: the more common word in the language first (more useful later)
     .sort((a, b) => b[1] - a[1] || (rankOf(primaryLemma(a[0])) ?? 1e9) - (rankOf(primaryLemma(b[0])) ?? 1e9));
 

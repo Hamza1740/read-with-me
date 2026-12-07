@@ -15,6 +15,11 @@ describe('tokenize', () => {
     const words = tokenize("don't self-respect naïve Russell’s").filter((x) => x.kind === 'word');
     expect(words.map((w) => w.norm)).toEqual(["don't", 'self-respect', 'naïve', 'russell']);
   });
+  it('treats Roman numerals as numbers, but not the pronoun I or real words', () => {
+    const t = tokenize('CHAPTER IV. I said XII, LID and DIM.'); // MIX would be 1009
+    expect(t.filter((x) => x.kind === 'number').map((x) => x.text)).toEqual(['IV', 'XII']);
+    expect(t.filter((x) => x.kind === 'word').map((x) => x.text)).toEqual(['CHAPTER', 'I', 'said', 'LID', 'and', 'DIM']);
+  });
   it('treats numbers separately', () => {
     expect(tokenize('In 1930, 2nd ed.').filter((x) => x.kind === 'number').map((x) => x.text)).toEqual(['1930', '2nd']);
   });

@@ -32,7 +32,8 @@ import wordfreq
 from lemminflect import getAllInflections, getAllLemmas
 from nltk.corpus import wordnet as wn
 
-N_LEMMAS = 20_000
+N_LEMMAS = 50_000  # dictionary size; rarer words get no meaning
+TEST_BANDS = 20  # the level test covers the 20,000 most common
 BAND = 1_000
 CHUNK = 2_500
 WORD_RE = re.compile(r"^[a-z]+(?:['-][a-z]+)*$")
@@ -61,7 +62,7 @@ def build(raw: Path, out: Path) -> None:
     print(f"wiktionary words: {len(wk):,}")
 
     # ---- 1. candidate lemmas for every frequent form -----------------------------
-    forms = [w for w in wordfreq.top_n_list("en", 150_000) if WORD_RE.match(w)]
+    forms = [w for w in wordfreq.top_n_list("en", 300_000) if WORD_RE.match(w)]
     freq = {w: wordfreq.word_frequency(w, "en") for w in forms}
 
     def candidates(form: str) -> list[str]:
@@ -72,6 +73,13 @@ def build(raw: Path, out: Path) -> None:
             c += e["fo"]
             if is_lemma_entry(e):
                 c.append(form)
+        # follow one more link: premisses -> premiss (alt spelling) -> premise
+        for x in list(c):
+            if not any(is_lemma_entry(e) for e in wk.get(x, [])):
+                for e in wk.get(x, []):
+                    c += e["fo"]
+        # single letters as lemmas are noise ("is" = plural of "i")
+        c = [x for x in c if len(x) > 1 or len(form) == 1]
         # keep only lemmas Wiktionary knows as real words with meanings
         seen, res = set(), []
         for x in c:
@@ -88,8 +96,13 @@ def build(raw: Path, out: Path) -> None:
         if not c:
             continue
         form_cands[w] = c
-        # give the whole frequency to the most frequent candidate (by its own frequency)
-        best = max(c, key=lambda x: wordfreq.word_frequency(x, "en"))
+        # give the whole frequency to the most frequent candidate (by its own frequency);
+        # an inflected form credits its base word, not itself ("is" -> be, "saw" -> see)
+        # Prefer the grammatical base (lemminflect: is -> be, saw -> see); else the word itself if it
+        # is a real entry ("with", not its spelling link "withe"); else whatever it links to.
+        gram = [x for lems in getAllLemmas(w).values() for x in lems if x != w and x in c]
+        pool = gram or ([w] if w in c else c)
+        best = max(pool, key=lambda x: wordfreq.word_frequency(x, "en"))
         lemma_freq[best] += freq[w]
 
     ranked = sorted(lemma_freq, key=lambda x: -lemma_freq[x])[:N_LEMMAS]
@@ -99,17 +112,22 @@ def build(raw: Path, out: Path) -> None:
     # ---- 2. form -> lemma table ---------------------------------------------------
     lemmas = {}
 
+    def own_meaning(form):
+        """The form is a word in its own right in WordNet ("saw" the tool, "found" a company), not only an inflection ("went")."""
+        return any(l.name().lower() == form for syn in wn.synsets(form) for l in syn.lemmas())
+
     def add_form(form, lems):
-        lems = [l for l in lems if l in rank]
-        if lems:  # drop far-fetched candidates ("ran" -> "rin")
-            best = min(rank[l] for l in lems)
-            lems = [l for l in lems if rank[l] <= 10 * best + 1000]
-        if not lems or (len(lems) == 1 and lems[0] == form):
-            return
-        lems = sorted(set(lems), key=lambda x: rank[x])
+        lems = [l for l in lems if l in rank and (len(l) > 1 or len(form) == 1)]
         prev = lemmas.get(form)
         if prev:
-            lems = sorted(set(lems) | set(prev if isinstance(prev, list) else [prev]), key=lambda x: rank[x])
+            lems = lems + (prev if isinstance(prev, list) else [prev])
+        lems = sorted(set(lems), key=lambda x: rank[x])
+        if lems:  # drop far-fetched candidates ("ran" -> "rin"), but a form is always a candidate for itself ("saw")
+            best = rank[lems[0]]
+            lems = [l for l in lems if rank[l] <= 10 * best + 1000 or (l == form and own_meaning(form))]
+        if not lems or (len(lems) == 1 and lems[0] == form):
+            lemmas.pop(form, None)
+            return
         lemmas[form] = lems[0] if len(lems) == 1 else lems
 
     for w, c in form_cands.items():
@@ -237,7 +255,7 @@ def build(raw: Path, out: Path) -> None:
     # ---- 4. level-test words ------------------------------------------------------
     rnd = random.Random(42)
     bands = []
-    for b in range(N_LEMMAS // BAND):
+    for b in range(TEST_BANDS):
         pool = [w for w in ranked[b * BAND:(b + 1) * BAND]
                 if len(w) >= 3 and "-" not in w and "'" not in w and wn.synsets(w)
                 # avoid words that are mostly names ("bill", "mark" are fine; pure names never got here)
@@ -251,7 +269,7 @@ def build(raw: Path, out: Path) -> None:
     (out / "lemmas.json").write_text(json.dumps(lemmas, separators=(",", ":"), sort_keys=True), encoding="utf-8")
     meta = {
         "id": "en-ur", "source": "en", "target": "ur", "version": 1,
-        "lemmas": len(ranked), "bandSize": BAND, "dictChunks": n_chunks, "chunkSize": CHUNK,
+        "lemmas": len(ranked), "testBands": TEST_BANDS, "bandSize": BAND, "dictChunks": n_chunks, "chunkSize": CHUNK,
         "stats": dict(stats),
         "credits": [
             "Word frequencies: wordfreq by Robyn Speer et al. (data CC BY-SA 4.0)",

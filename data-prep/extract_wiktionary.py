@@ -19,6 +19,8 @@ from pathlib import Path
 WORD_RE = re.compile(r"^[a-z][a-z'-]*$")  # single lowercase English word
 SKIP_POS = {"name", "character", "symbol", "prefix", "suffix", "infix", "interfix", "affix", "punct", "abbrev"}
 SKIP_SENSE_TAGS = {"obsolete", "archaic", "rare", "dialectal", "nonstandard", "misspelling"}
+BAD_LINK_TAGS = {"obsolete", "rare", "dialectal", "nonstandard", "misspelling", "abbreviation", "colloquial",
+                 "eye-dialect", "pronunciation-spelling", "slang", "informal", "initialism", "acronym"}
 
 
 def clean_gloss(g: str) -> str:
@@ -39,16 +41,21 @@ def extract_en(src: Path, dst: Path) -> None:
             pos = e.get("pos", "")
             if pos in SKIP_POS or not WORD_RE.match(word):
                 continue
-            glosses, form_of = [], []
+            glosses, rare_glosses, form_of = [], [], []
             for s in e.get("senses", []):
                 tags = set(s.get("tags", []))
-                if s.get("form_of"):
-                    form_of += [x["word"] for x in s["form_of"] if "word" in x]
-                    continue
-                if tags & SKIP_SENSE_TAGS:
+                # "plural of X" (form_of) and "alternative spelling of X" (alt_of, e.g. connexion -> connection)
+                links = s.get("form_of", []) + s.get("alt_of", [])
+                if links:
+                    # skip misspellings ("forth" -> fourth), abbreviations, dialect and regional forms ("is" -> us)
+                    if not (tags & BAD_LINK_TAGS or any(t[:1].isupper() for t in tags)):
+                        form_of += [x["word"] for x in links if "word" in x]
                     continue
                 for g in s.get("glosses", [])[:1]:
-                    glosses.append(clean_gloss(g))
+                    (rare_glosses if tags & SKIP_SENSE_TAGS else glosses).append(clean_gloss(g))
+            # a word whose every sense is archaic/formal ("forth") still needs a meaning
+            if not glosses:
+                glosses = rare_glosses
             ur = []
             # translations sit either on the entry or (newer wiktextract) on each sense
             trans = list(e.get("translations", []))

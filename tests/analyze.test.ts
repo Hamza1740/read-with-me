@@ -7,7 +7,8 @@ const pack = loadPack();
 describe('analyze', () => {
   it('counts running words by lemma key', () => {
     const a = analyze('He runs. She ran. They are running.', pack);
-    expect(a.counts['run']).toBe(3);
+    const run = Object.entries(a.counts).filter(([k]) => k.split('|')[0] === 'run');
+    expect(run.reduce((s, [, n]) => s + n, 0)).toBe(3);
   });
   it('detects names, including at a sentence start', () => {
     const a = analyze('Russell wrote it. Later, Russell said so. Bertrand Russell was wise.', pack);

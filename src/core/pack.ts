@@ -11,6 +11,8 @@ export interface PackMeta {
   target: string;
   version: number;
   lemmas: number;
+  /** bands covered by the level test (the pack may rank more words than that) */
+  testBands?: number;
   bandSize: number;
   dictChunks: number;
   chunkSize: number;
@@ -65,8 +67,9 @@ export class Pack {
     return r === undefined ? undefined : Math.ceil(r / this.meta.bandSize);
   }
 
+  /** Bands the level test covers; rarer words are never known from the test. */
   get bandCount(): number {
-    return Math.ceil(this.meta.lemmas / this.meta.bandSize);
+    return this.meta.testBands ?? Math.ceil(this.meta.lemmas / this.meta.bandSize);
   }
 
   has(word: string): boolean {

@@ -22,6 +22,9 @@ export interface Token {
 // \p{L} keeps accented letters ("naïve", "café") inside one word.
 const TOKEN_RE = /(\p{L}+(?:['’\-]\p{L}+)*)|(\d+(?:[.,:]\d+)*(?:st|nd|rd|th|s)?)|(\s+)|([^\s\p{L}\d]+)/gu;
 
+/** Upper-case Roman numerals of two or more letters ("I" alone is the pronoun). */
+const ROMAN = /^(?=[MDCLXVI]{2,}$)M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+
 const SENTENCE_END = /[.!?…]["'”’)\]]*$/;
 
 export function tokenize(text: string): Token[] {
@@ -30,7 +33,11 @@ export function tokenize(text: string): Token[] {
   let atSentenceStart = true;
   for (const m of text.matchAll(TOKEN_RE)) {
     const [s, word, num, space] = m;
-    if (word !== undefined) {
+    if (word !== undefined && ROMAN.test(s)) {
+      // chapter numbers like "IV", "XII": not words to learn
+      out.push({ text: s, kind: 'number', para });
+      atSentenceStart = false;
+    } else if (word !== undefined) {
       out.push({ text: s, kind: 'word', norm: normalise(s), sentenceStart: atSentenceStart, para });
       atSentenceStart = false;
     } else if (num !== undefined) {
