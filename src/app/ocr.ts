@@ -16,7 +16,8 @@ async function getWorker(onProgress?: (p: OcrProgress) => void): Promise<Worker>
   if (!workerPromise) {
     workerPromise = (async () => {
       const { createWorker, OEM } = await import('tesseract.js');
-      const base = `${location.origin}${import.meta.env.BASE_URL}tesseract`;
+      // BASE_URL is "./" (relative), so resolve it against the page to get an absolute URL
+      const base = new URL(`${import.meta.env.BASE_URL}tesseract`, document.baseURI).href;
       return createWorker('eng', OEM.LSTM_ONLY, {
         workerPath: `${base}/worker.min.js`,
         corePath: `${base}/core`,
