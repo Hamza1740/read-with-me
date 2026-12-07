@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { AppProvider } from './app/AppContext';
 import { useRoute } from './app/router';
 import { About } from './screens/About';
@@ -43,10 +44,32 @@ function Routes() {
   }
 }
 
+function UpdateBanner() {
+  const [update, setUpdate] = useState<(() => void) | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setUpdate(() => (e as CustomEvent<() => void>).detail);
+    window.addEventListener('rwm-update-ready', on);
+    return () => window.removeEventListener('rwm-update-ready', on);
+  }, []);
+  if (!update) return null;
+  return (
+    <div className="update-banner" role="status">
+      A new version is ready.
+      <button className="btn small primary" onClick={update}>
+        Update
+      </button>
+      <button className="icon-btn" aria-label="Later" onClick={() => setUpdate(null)}>
+        ✕
+      </button>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <AppProvider>
       <Routes />
+      <UpdateBanner />
     </AppProvider>
   );
 }

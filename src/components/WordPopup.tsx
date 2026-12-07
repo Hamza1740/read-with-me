@@ -8,7 +8,7 @@ import { useApp } from '../app/AppContext';
 import { speak } from '../app/speech';
 import { keyLemmas } from '../core/analyze';
 import { keyKnown } from '../core/coverage';
-import { removeFromNotebook, saveWord, setMyMeaning, setStatus } from '../db/actions';
+import { markNotKnown, removeFromNotebook, saveWord, setMyMeaning, setStatus } from '../db/actions';
 import { db } from '../db/schema';
 import { Meaning } from './Meaning';
 
@@ -135,7 +135,7 @@ export function WordPopup({ word, onClose }: { word: PopupWord; onClose: () => v
 
         <div className="sheet-actions">
           {known ? (
-            <button className="btn secondary" onClick={() => act(() => saveWord(lemma, word.example, word.bookId))}>
+            <button className="btn secondary" onClick={() => act(() => markNotKnown(lemma, word.example, word.bookId))}>
               I don’t know this
             </button>
           ) : (

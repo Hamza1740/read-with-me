@@ -76,6 +76,12 @@ export async function saveWord(lemma: string, example?: string, bookId?: number,
   });
 }
 
+/** "I don't know this" (also undoes auto-known): back to learning, into the notebook and review. */
+export async function markNotKnown(lemma: string, example?: string, bookId?: number) {
+  await setStatus(lemma, 'learning');
+  await saveWord(lemma, example, bookId);
+}
+
 export async function removeFromNotebook(lemma: string) {
   await db.words.update(lemma, { saved: 0, box: undefined, nextReview: undefined, updatedAt: now() });
 }

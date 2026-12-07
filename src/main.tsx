@@ -6,7 +6,13 @@ import App from './App';
 import './styles.css';
 
 // Offline support: the service worker caches the app and the language pack.
-registerSW({ immediate: true });
+// When a new version is ready, App shows a banner instead of reloading mid-reading.
+const updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    window.dispatchEvent(new CustomEvent('rwm-update-ready', { detail: () => updateSW(true) }));
+  },
+});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

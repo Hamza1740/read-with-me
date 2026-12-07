@@ -176,3 +176,13 @@ describe('shared word lists', () => {
     await expect(importWordList({ app: 'x' }, pack)).rejects.toThrow(/not a Read With Me word list/);
   });
 });
+
+import { markNotKnown } from '../src/db/actions';
+
+describe('I don’t know this', () => {
+  it('turns a known (even auto-known) word back into a notebook word to learn', async () => {
+    await setStatus('zest', 'known', 'auto');
+    await markNotKnown('zest', 'ex');
+    expect(await db.words.get('zest')).toMatchObject({ status: 'learning', saved: 1, box: 1, example: 'ex' });
+  });
+});

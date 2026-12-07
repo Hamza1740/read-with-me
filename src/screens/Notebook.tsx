@@ -4,7 +4,7 @@ import { useApp } from '../app/AppContext';
 import { speak } from '../app/speech';
 import { Screen } from '../components/Layout';
 import { Meaning } from '../components/Meaning';
-import { removeFromNotebook, setStatus } from '../db/actions';
+import { markNotKnown, removeFromNotebook, setStatus } from '../db/actions';
 import { db, type UserWord } from '../db/schema';
 
 type Tab = 'learning' | 'known' | 'auto';
@@ -84,7 +84,7 @@ export function Notebook() {
                       I know it now
                     </button>
                   ) : (
-                    <button className="btn small secondary" onClick={() => setStatus(w.lemma, 'learning')}>
+                    <button className="btn small secondary" onClick={() => markNotKnown(w.lemma)}>
                       I don’t know it
                     </button>
                   )}

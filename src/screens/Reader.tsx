@@ -82,6 +82,10 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
 
   // ---- session tracking -------------------------------------------------------
   const session = useRef(newSession());
+  // where the chapter opened; kept in a ref because saving a session updates chapter.lastPara,
+  // which must not re-run the effects below (that would jump the page back and log empty sessions)
+  const openedAt = useRef(chapter.lastPara ?? 0);
+  const savedPara = useRef(chapter.lastPara ?? 0);
   const topPara = useRef(chapter.lastPara ?? 0);
   const isKnownRef = useRef(isKnown);
   isKnownRef.current = isKnown;
@@ -89,7 +93,8 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
   const flush = useCallback(async () => {
     const s = session.current;
     session.current = newSession();
-    if (s.passed.size === 0 && s.taps === 0 && topPara.current === (chapter.lastPara ?? 0)) return;
+    if (s.passed.size === 0 && s.taps === 0 && topPara.current === savedPara.current) return;
+    savedPara.current = topPara.current;
     const passedCounts: Record<string, number> = {};
     for (const p of s.passed) {
       for (const ti of paras[p] ?? []) {
@@ -112,7 +117,7 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
       settings.autoKnownSessions,
     );
     if (promoted.length) setToast(`${promoted.length} word${promoted.length > 1 ? 's' : ''} you kept reading past now count as known.`);
-  }, [a, paras, chapter.id, chapter.bookId, chapter.lastPara, settings.autoKnownSessions]);
+  }, [a, paras, chapter.id, chapter.bookId, settings.autoKnownSessions]);
 
   useEffect(() => {
     const onVis = () => {
@@ -132,7 +137,7 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
   useEffect(() => {
     const root = container.current;
     if (!root) return;
-    const start = chapter.lastPara ?? 0;
+    const start = openedAt.current;
     if (start > 0) root.querySelector(`[data-p="${start}"]`)?.scrollIntoView({ block: 'start' });
     const io = new IntersectionObserver(
       (entries) => {
@@ -160,7 +165,7 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
     const end = document.getElementById('chapter-end');
     if (end) io.observe(end);
     return () => io.disconnect();
-  }, [paras, chapter.lastPara]);
+  }, [paras]);
 
   // ---- tap handling -------------------------------------------------------------
   const onTap = useCallback(
@@ -172,7 +177,7 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
       const tok = a.tokens[ti];
       if (!info || !tok) return;
       const m = phraseAt.get(ti);
-      const phrase = m && (statuses.get(m.phrase) !== 'known' || flagged(m)) ? m.phrase : undefined;
+      const phrase = m && statuses.get(m.phrase) !== 'known' ? m.phrase : undefined;
       if ((info.name || info.keys.length === 0) && phrase) {
         setPopup({ surface: tok.text, key: '', phrase, example: sentenceAround(a, ti), bookId: chapter.bookId });
         return;
