@@ -1,6 +1,6 @@
 # Build the Android APK and an unsigned iOS IPA on every push to main, and publish
-# them on the repository's Releases page.
-# Latest APK: https://github.com/Hamza1740/read-with-me/releases/latest/download/ReadWithMe.apk
+# them on the downloads branch (one commit, replaced each time).
+# Latest APK: https://github.com/Hamza1740/read-with-me/raw/downloads/ReadWithMe.apk
 name: Mobile apps
 on:
   push:
@@ -67,7 +67,7 @@ jobs:
           name: ios
           path: ReadWithMe-unsigned.ipa
 
-  release:
+  publish:
     needs: [android, ios]
     # publish the APK even if the iOS build fails
     if: ${{ !cancelled() && needs.android.result == 'success' }}
@@ -76,20 +76,26 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: app-1.0.${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          name: Read With Me 1.0.${{ github.run_number }}
-          make_latest: true
-          body: |
-            **Android:** download `ReadWithMe.apk` on your phone and open it (allow "Install unknown apps" for your browser once).
-            New versions install over the old one and keep your words and books.
+          path: out
+      - name: Put the apps on the downloads branch
+        run: |
+          cd out
+          cat > README.md <<EOF
+          # Read With Me: app downloads (build 1.0.${{ github.run_number }})
 
-            **iPhone:** `ReadWithMe-unsigned.ipa` must be signed before it installs: use Sideloadly or AltStore with your Apple ID
-            (free accounts: re-sign every 7 days). The easier route on iPhone is the web app: open
-            https://hamza1740.github.io/read-with-me/ in Safari → Share → Add to Home Screen.
-          files: |
-            ReadWithMe.apk
-            ReadWithMe-unsigned.ipa
-          fail_on_unmatched_files: false
+          - **Android:** [ReadWithMe.apk](https://github.com/${GITHUB_REPOSITORY}/raw/downloads/ReadWithMe.apk).
+            Open it on your phone and allow "Install unknown apps" once. New versions install over the old one
+            and keep your words and books.
+          - **iPhone:** [ReadWithMe-unsigned.ipa](https://github.com/${GITHUB_REPOSITORY}/raw/downloads/ReadWithMe-unsigned.ipa)
+            must be signed before it installs (Sideloadly or AltStore with your Apple ID; free accounts re-sign
+            every 7 days). Easier: open https://hamza1740.github.io/read-with-me/ in Safari, then Share, Add to Home Screen.
+
+          Built from commit ${GITHUB_SHA}.
+          EOF
+          sed -i 's/^          //' README.md
+          git init -q -b downloads
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Apps for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" downloads
