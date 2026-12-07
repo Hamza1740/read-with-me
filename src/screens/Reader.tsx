@@ -190,7 +190,7 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
       void tapWord(key.split('|')[0], { known, example, bookId: chapter.bookId });
       setPopup({ surface: tok.text, key, phrase, example, bookId: chapter.bookId });
     },
-    [a, isKnown, chapter.bookId, phraseAt, statuses], // eslint-disable-line react-hooks/exhaustive-deps
+    [a, isKnown, chapter.bookId, phraseAt, statuses],
   );
 
   // ---- read aloud ----------------------------------------------------------------

@@ -4,7 +4,7 @@ import { go } from '../app/router';
 import { guessTitle, splitChapters, stripGutenberg, unwrap, type RawChapter } from '../core/chapters';
 import { readEpub } from '../core/epub';
 import { Screen } from '../components/Layout';
-import { addBook, chapterFromText } from '../db/actions';
+import { addBook, chapterFromText, importWordList } from '../db/actions';
 import type { BookSource } from '../db/schema';
 
 /** Paste text, or import a .txt / .epub file. */
@@ -38,7 +38,11 @@ export function AddText() {
   const onFile = async (f: File) => {
     setError('');
     try {
-      if (/\.epub$/i.test(f.name)) {
+      if (/\.json$/i.test(f.name)) {
+        setBusy('Reading word list…');
+        const id = await importWordList(JSON.parse(await f.text()), pack);
+        go({ name: 'book', id });
+      } else if (/\.epub$/i.test(f.name)) {
         setBusy('Opening EPUB…');
         const book = await readEpub(await f.arrayBuffer());
         if (!book.chapters.length) throw new Error('No readable chapters found in this EPUB.');
@@ -49,7 +53,7 @@ export function AddText() {
         const t = stripGutenberg(raw);
         await save(guessTitle(raw) !== 'Untitled' ? guessTitle(raw) : f.name.replace(/\.\w+$/, ''), 'txt', splitChapters(t));
       } else {
-        throw new Error('Choose a .txt or .epub file.');
+        throw new Error('Choose a .txt or .epub file, or a shared word list (.json).');
       }
     } catch (e) {
       setBusy('');
@@ -90,8 +94,8 @@ export function AddText() {
 
       <div className="divider">or</div>
       <label className="btn secondary block file-btn">
-        📂 Import a .txt or .epub file
-        <input type="file" accept=".txt,.epub,text/plain,application/epub+zip" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} hidden />
+        📂 Import .txt, .epub or a shared word list
+        <input type="file" accept=".txt,.epub,.json,text/plain,application/epub+zip,application/json" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} hidden />
       </label>
       <p className="muted small">
         Books stay on this phone. Free public-domain books: Project Gutenberg (check your country’s copyright rules).

@@ -154,3 +154,25 @@ describe('backup', () => {
     await expect(importBackup({ hello: 1 })).rejects.toThrow(/not a Read With Me backup/);
   });
 });
+
+import { exportWordList, importWordList } from '../src/db/actions';
+
+describe('shared word lists', () => {
+  it('export has counts and examples but no text; import creates a word-list-only book', async () => {
+    const text = 'A man with zest for living enjoys almost every single day. Zest is a rare gift for anyone.';
+    const bookId = await addBook('Shared', 'paste', [chapterFromText('One', text, pack)], pack);
+    const wl = JSON.parse(JSON.stringify(await exportWordList(bookId, pack, true)));
+    expect(JSON.stringify(wl)).not.toContain('enjoys almost every single day. Zest is a rare');
+    expect(wl.chapters[0].counts['zest']).toBe(2);
+    expect(wl.chapters[0].examples['zest']).toMatch(/zest/i);
+    const id = await importWordList(wl, pack);
+    const ch = (await db.chapters.where('bookId').equals(id).first())!;
+    expect(ch.text).toBeUndefined();
+    expect(ch.counts['zest']).toBe(2);
+  });
+  it('rejects damaged files', async () => {
+    const bad = { app: 'read-with-me-wordlist', version: 1, packId: 'en-ur', title: 'x', chapters: [{ title: 'c', counts: { zest: -1 }, nameCount: 0 }] };
+    await expect(importWordList(bad, pack)).rejects.toThrow(/damaged/);
+    await expect(importWordList({ app: 'x' }, pack)).rejects.toThrow(/not a Read With Me word list/);
+  });
+});

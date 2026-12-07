@@ -5,7 +5,7 @@ import { coverage, label, LABEL_TEXT } from '../core/coverage';
 import { prepList } from '../core/prep';
 import { CoverageBadge, formatPct } from '../components/CoverageBadge';
 import { Screen } from '../components/Layout';
-import { deleteBook, renameBook } from '../db/actions';
+import { deleteBook, exportWordList, renameBook } from '../db/actions';
 import { db } from '../db/schema';
 import { mergeCounts } from './Home';
 
@@ -44,6 +44,21 @@ export function BookScreen({ id }: { id: number }) {
               Rename
             </button>
             <a href={href({ name: 'scan', id })}>Scan more pages into this book</a>
+            <button
+              onClick={async () => {
+                const withEx = confirm(
+                  'Share this book’s word list (word counts per chapter, no text)?\n\nOK = include one short example sentence per word\nCancel = counts only',
+                );
+                const data = await exportWordList(id, pack, withEx);
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+                a.download = `${book.title.replace(/[^\w\s-]/g, '').trim() || 'book'} - word list.json`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+              }}
+            >
+              Share word list (no text)
+            </button>
             <button
               className="danger"
               onClick={async () => {

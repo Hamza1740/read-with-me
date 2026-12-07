@@ -34,7 +34,7 @@ export function WordPopup({ word, onClose }: { word: PopupWord; onClose: () => v
   const [mine, setMine] = useState('');
   const sheet = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setLemma(lemmas[0] ?? word.phrase ?? ''), [word.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setLemma(lemmas[0] ?? word.phrase ?? ''), [word.key]);
   useEffect(() => setMine(user?.myMeaning ?? ''), [user?.myMeaning]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

@@ -5,6 +5,7 @@ import type { WordStatus } from '../core/knowledge';
 import type { LevelResult } from '../core/levelTest';
 import type { Pack } from '../core/pack';
 import { grade, newCard } from '../core/review';
+import { isWordList, pickExamples, validateWordList, type WordListFile } from '../core/wordlist';
 import { db, type Book, type BookSource, type Chapter, type UserWord, type WordSource } from './schema';
 import { saveSetting, type LevelInfo } from './settings';
 
@@ -308,4 +309,40 @@ export async function importBackup(data: unknown): Promise<{ words: number; book
     await db.settings.bulkPut(b.settings);
   });
   return { words: b.words.length, books: b.books.length };
+}
+
+// ---------------------------------------------------------------- shared word lists (Phase 4)
+
+/** Word list for a whole book: counts (+ optional example sentences), never the text. */
+export async function exportWordList(bookId: number, pack: Pack, withExamples: boolean): Promise<WordListFile> {
+  const book = await db.books.get(bookId);
+  if (!book) throw new Error('Book not found');
+  const chapters = await db.chapters.where('bookId').equals(bookId).sortBy('index');
+  return {
+    app: 'read-with-me-wordlist',
+    version: 1,
+    packId: book.packId,
+    title: book.title,
+    chapters: chapters.map((c) => {
+      let examples: Record<string, string> | undefined;
+      if (withExamples) {
+        const wanted = new Set(Object.entries(c.counts).filter(([, n]) => n >= 2).map(([k]) => k));
+        examples = c.text ? exampleSentences(c.text, wanted, pack) : pickExamples(c.examples ?? {}, c.counts);
+      }
+      return { title: c.title, counts: c.counts, nameCount: c.nameCount, ...(examples ? { examples } : {}) };
+    }),
+  };
+}
+
+export async function importWordList(data: unknown, pack: Pack): Promise<number> {
+  if (!isWordList(data)) throw new Error('This is not a Read With Me word list.');
+  const err = validateWordList(data);
+  if (err) throw new Error(`The word list file is damaged (${err}).`);
+  if (data.packId !== pack.meta.id) throw new Error(`This word list is for the ${data.packId} language pack.`);
+  return addBook(
+    data.title,
+    'scan',
+    data.chapters.map((c) => ({ title: c.title, counts: c.counts, nameCount: c.nameCount, examples: c.examples ?? {} })),
+    pack,
+  );
 }
