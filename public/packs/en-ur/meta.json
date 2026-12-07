@@ -1,0 +1,24 @@
+{
+  "id": "en-ur",
+  "source": "en",
+  "target": "ur",
+  "version": 1,
+  "lemmas": 20000,
+  "bandSize": 1000,
+  "dictChunks": 8,
+  "chunkSize": 2500,
+  "stats": {
+    "en": 20000,
+    "ur_w": 4064,
+    "ur_h": 1263,
+    "ur_r": 2508,
+    "ur_b": 1213
+  },
+  "credits": [
+    "Word frequencies: wordfreq by Robyn Speer et al. (data CC BY-SA 4.0)",
+    "Lemmas: lemminflect (MIT) and Wiktionary",
+    "English meanings: Princeton WordNet 3.0 (WordNet licence)",
+    "Urdu meanings and word forms: Wiktionary contributors via kaikki.org / wiktextract (CC BY-SA 4.0)"
+  ],
+  "licence": "CC BY-SA 4.0"
+}
