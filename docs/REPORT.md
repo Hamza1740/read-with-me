@@ -6,8 +6,7 @@ The idea holds up. I found 9 mistakes and 11 gaps in the plan, fixed them in a r
 **Phases 1 to 4** as an offline web app (PWA) with an English→Urdu language pack. On Russell's *The Problems of
 Philosophy*, a reader who knows the 5,000 most common words sees Chapter I at **96.2% (Just right)**. Learning
 the 15 suggested prep words takes it to **97.9%**. Every word has an English meaning, but only about **two thirds
-of rare-word taps show Urdu**. That is the weakest part of the build. **GitHub is blocked**: the code is committed
-locally but could not be pushed (fix at the end).
+of rare-word taps show Urdu**. That is the weakest part of the build. The code is on GitHub and the app is live (section 7).
 
 ## 1. Review of the plan
 
@@ -83,16 +82,12 @@ Every word does have an English meaning, and you can type your own Urdu meaning,
 4. Coverage counts lemmas, not word families, so labels are about 1–2 points stricter than Nation's figures.
 5. Step 0 (try LingQ for a week) is yours to do.
 
-## 7. GitHub: blocked, needs you (2 minutes)
+## 7. GitHub and the live app
 
-The session's GitHub token is **invalid**, so I could not create the new repository or push. All work is committed
-locally (10 commits on `main`). To finish:
-
-1. Reconnect GitHub at **https://claude.ai/connect-github**.
-2. Create an **empty** repository on github.com named `read-with-me`, with no README.
-3. Tell me "pushed?" in this session. I'll push, and the included workflow will publish the app to GitHub Pages
-   (turn it on under *Settings → Pages → Source: GitHub Actions*). The app will then be at
-   `https://<your-username>.github.io/read-with-me/`.
+- Code: https://github.com/Hamza1740/read-with-me
+- App: **https://hamza1740.github.io/read-with-me/** (open in Chrome on your phone, then "Add to Home screen")
+- Every push to `main` runs the tests, builds the app and publishes it to the `gh-pages` branch, which
+  GitHub Pages serves. Nothing else needs setting up.
 
 ## 8. Suggested next steps
 
