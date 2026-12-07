@@ -15,6 +15,7 @@ import { href } from '../app/router';
 import { speak, stopSpeaking } from '../app/speech';
 import { analyze, type Analysis } from '../core/analyze';
 import { coverage, keyKnown } from '../core/coverage';
+import type { PhraseIndex, PhraseMatch } from '../core/phrases';
 import { prepList } from '../core/prep';
 import { CoverageBadge, formatPct } from '../components/CoverageBadge';
 import { WordPopup, type PopupWord } from '../components/WordPopup';
@@ -47,6 +48,33 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
   const a: Analysis = useMemo(() => analyze(chapter.text, pack), [chapter.text, pack]);
   const paras = useMemo(() => groupParagraphs(a), [a]);
   const cov = coverage(chapter.counts, isKnown);
+
+  // ---- phrases (Phase 4) ---------------------------------------------------------
+  const [phraseIdx, setPhraseIdx] = useState<PhraseIndex | null>(null);
+  useEffect(() => {
+    let live = true;
+    pack.phrases().then((p) => live && setPhraseIdx(p));
+    return () => {
+      live = false;
+    };
+  }, [pack]);
+  const matches = useMemo(() => (phraseIdx ? phraseIdx.find(a, (n) => pack.lemmasOf(n)) : []), [phraseIdx, a, pack]);
+  const phraseAt = useMemo(() => {
+    const m = new Map<number, PhraseMatch>();
+    for (const x of matches) for (let i = x.start; i <= x.end; i++) m.set(i, x);
+    return m;
+  }, [matches]);
+  /** A phrase is marked when every word in it is known but the phrase itself is not (the blind spot). */
+  const flagged = (m: PhraseMatch) => {
+    // only idioms are marked: literal phrases ("look at") would be noise; any phrase still shows when tapped
+    if (!settings.markPhrases || !phraseIdx?.entries[m.phrase]?.i) return false;
+    const st = statuses.get(m.phrase);
+    if (st === 'known' || st === 'ignored') return false;
+    return m.words.every((ti) => {
+      const inf = a.info[ti];
+      return !inf || inf.name || inf.keys.every((k) => keyKnown(k, isKnown));
+    });
+  };
   const [popup, setPopup] = useState<PopupWord | null>(null);
   const [speaking, setSpeaking] = useState<number | null>(null);
   const [toast, setToast] = useState('');
@@ -143,6 +171,12 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
       const info = a.info[ti];
       const tok = a.tokens[ti];
       if (!info || !tok) return;
+      const m = phraseAt.get(ti);
+      const phrase = m && (statuses.get(m.phrase) !== 'known' || flagged(m)) ? m.phrase : undefined;
+      if ((info.name || info.keys.length === 0) && phrase) {
+        setPopup({ surface: tok.text, key: '', phrase, example: sentenceAround(a, ti), bookId: chapter.bookId });
+        return;
+      }
       if (info.name || info.keys.length === 0) {
         setToast('Treated as a name, so it is not counted.');
         return;
@@ -154,9 +188,9 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
       session.current.taps++;
       session.current.tappedKeys.add(key);
       void tapWord(key.split('|')[0], { known, example, bookId: chapter.bookId });
-      setPopup({ surface: tok.text, key, example, bookId: chapter.bookId });
+      setPopup({ surface: tok.text, key, phrase, example, bookId: chapter.bookId });
     },
-    [a, isKnown, chapter.bookId],
+    [a, isKnown, chapter.bookId, phraseAt, statuses], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // ---- read aloud ----------------------------------------------------------------
@@ -238,6 +272,10 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
               <button onClick={() => setSetting('fontSize', Math.min(34, settings.fontSize + 2))}>A+</button>
             </div>
             <label className="row between">
+              Mark idioms
+              <input type="checkbox" checked={settings.markPhrases} onChange={(e) => setSetting('markPhrases', e.target.checked)} />
+            </label>
+            <label className="row between">
               Underline new words
               <input type="checkbox" checked={settings.highlight} onChange={(e) => setSetting('highlight', e.target.checked)} />
             </label>
@@ -253,7 +291,15 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
             tis={tis}
             a={a}
             speaking={speaking === p}
-            sig={tis.map((ti) => (a.info[ti] ? stateOf(a.info[ti]!.keys, a.info[ti]!.name) : '')).join('')}
+            sig={tis
+              .map((ti) => {
+                if (!a.info[ti]) return '';
+                const st = stateOf(a.info[ti]!.keys, a.info[ti]!.name);
+                const m = phraseAt.get(ti);
+                // upper case = part of a marked phrase
+                return m && flagged(m) ? st.toUpperCase() : st;
+              })
+              .join('')}
           />
         ))}
         <div id="chapter-end" className="chapter-end">
@@ -308,8 +354,9 @@ const Paragraph = memo(
           const t = a.tokens[ti];
           if (t.kind !== 'word') return t.text;
           const st = sig[wi++];
+          const lower = st.toLowerCase();
           return (
-            <span key={ti} data-t={ti} className={`w ${st}`}>
+            <span key={ti} data-t={ti} className={`w ${lower}${st !== lower ? ' ph' : ''}`}>
               {t.text}
             </span>
           );

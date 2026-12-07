@@ -10,6 +10,7 @@
   --accent-soft: #e3efed;
   --unknown: #c0392b;
   --learning: #c88c28;
+  --phrase: #6b4fa8;
   --easy: #2e7d4f;
   --right: #2f6fb3;
   --hard: #b7791f;
@@ -31,6 +32,7 @@
     --accent-soft: #1f3331;
     --unknown: #ff8a7a;
     --learning: #e8b45a;
+    --phrase: #b39ae8;
   }
 }
 
@@ -216,6 +218,7 @@ a.card { text-decoration: none; color: var(--text); }
 .senses li { margin: 2px 0; }
 .pos { font-size: 0.75rem; color: var(--muted); font-style: italic; margin-right: 4px; }
 .tag { font-size: 0.72rem; background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
+.phrase-card { border: 1px solid var(--phrase); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: color-mix(in srgb, var(--phrase) 6%, transparent); }
 .my-meaning { display: flex; align-items: center; gap: 8px; }
 
 /* ---------- bottom sheet ---------- */
@@ -247,6 +250,7 @@ a.card { text-decoration: none; color: var(--text); }
 .reader-text .w:active { background: var(--accent-soft); }
 .reader-text.hl .w.u { text-decoration: underline; text-decoration-color: var(--unknown); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .reader-text.hl .w.l { text-decoration: underline dotted; text-decoration-color: var(--learning); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.reader-text.hl .w.ph { background: color-mix(in srgb, var(--phrase) 14%, transparent); border-bottom: 2px dashed var(--phrase); border-radius: 0; }
 .chapter-end { font-family: system-ui, sans-serif; font-size: 1rem; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line); }
 .toast {
   position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;

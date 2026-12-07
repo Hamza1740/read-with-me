@@ -1,3 +1,5 @@
+import { PhraseIndex, type PhraseEntry } from './phrases';
+
 /**
  * A language pack: read-only data built by data-prep/build_pack.py.
  * Lives in public/packs/<id>/ and is cached by the service worker for offline use.
@@ -11,6 +13,8 @@ export interface PackMeta {
   target: string;
   version: number;
   lemmas: number;
+  /** number of multi-word phrases in phrases.json (0/absent = none) */
+  phrases?: number;
   /** bands covered by the level test (the pack may rank more words than that) */
   testBands?: number;
   bandSize: number;
@@ -44,12 +48,14 @@ export class Pack {
   /** inflected form -> candidate lemmas, most common first */
   private readonly forms: Record<string, string | string[]>;
   private readonly chunks = new Map<number, Promise<Record<string, DictEntry>>>();
+  private phrasePromise?: Promise<PhraseIndex | null>;
 
   constructor(
     meta: PackMeta,
     words: string[],
     forms: Record<string, string | string[]>,
     private readonly loadChunk: (i: number) => Promise<Record<string, DictEntry>>,
+    private readonly loadPhrases: () => Promise<Record<string, PhraseEntry> | null> = async () => null,
   ) {
     this.meta = meta;
     this.ranks = new Map(words.map((w, i) => [w, i + 1]));
@@ -87,8 +93,24 @@ export class Pack {
     return typeof f === 'string' ? [f] : f;
   }
 
-  /** Dictionary entry for a lemma (loads its chunk on first use). */
+  /** Phrase index (loaded on first use; null if the pack has no phrases). */
+  phrases(): Promise<PhraseIndex | null> {
+    this.phrasePromise ??= this.loadPhrases().then(
+      (p) => (p ? new PhraseIndex(p) : null),
+      () => {
+        this.phrasePromise = undefined;
+        return null;
+      },
+    );
+    return this.phrasePromise;
+  }
+
+  /** Dictionary entry for a lemma or a phrase (loads its chunk on first use). */
   async lookup(lemma: string): Promise<DictEntry | undefined> {
+    if (lemma.includes(' ')) {
+      const p = (await this.phrases())?.entries[lemma];
+      return p && { s: p.s.map((g) => ['phrase', g] as [string, string]), u: p.u, q: p.u ? 'w' : undefined };
+    }
     const r = this.ranks.get(lemma);
     if (r === undefined) return undefined;
     const i = Math.floor((r - 1) / this.meta.chunkSize);
@@ -114,7 +136,13 @@ export async function fetchPack(baseUrl: string): Promise<Pack> {
     get<string[]>('words.json'),
     get<Record<string, string | string[]>>('lemmas.json'),
   ]);
-  return new Pack(meta, words, forms, (i) => get(`dict-${String(i).padStart(2, '0')}.json`));
+  return new Pack(
+    meta,
+    words,
+    forms,
+    (i) => get(`dict-${String(i).padStart(2, '0')}.json`),
+    () => (meta.phrases ? get<Record<string, PhraseEntry>>('phrases.json') : Promise.resolve(null)),
+  );
 }
 
 export async function fetchTestWords(baseUrl: string): Promise<TestWords> {

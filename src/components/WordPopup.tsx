@@ -15,23 +15,26 @@ import { Meaning } from './Meaning';
 export interface PopupWord {
   /** the word as written in the text */
   surface: string;
-  /** lemma key: candidate lemmas joined by | */
+  /** lemma key: candidate lemmas joined by | ('' when only a phrase was tapped, e.g. a name inside it) */
   key: string;
+  /** the multi-word phrase the word is part of, if any ("put up with") */
+  phrase?: string;
   example?: string;
   bookId?: number;
 }
 
 export function WordPopup({ word, onClose }: { word: PopupWord; onClose: () => void }) {
   const { isKnown, settings } = useApp();
-  const lemmas = keyLemmas(word.key);
-  const [lemma, setLemma] = useState(lemmas[0]);
-  const user = useLiveQuery(() => db.words.get(lemma), [lemma]);
-  const known = keyKnown(word.key, isKnown);
+  const lemmas = word.key ? keyLemmas(word.key) : [];
+  const [lemma, setLemma] = useState(lemmas[0] ?? word.phrase ?? '');
+  const user = useLiveQuery(() => (lemma ? db.words.get(lemma) : undefined), [lemma]);
+  const phraseUser = useLiveQuery(() => (word.phrase ? db.words.get(word.phrase) : undefined), [word.phrase]);
+  const known = word.key ? keyKnown(word.key, isKnown) : true;
   const [editing, setEditing] = useState(false);
   const [mine, setMine] = useState('');
   const sheet = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setLemma(lemmas[0]), [word.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setLemma(lemmas[0] ?? word.phrase ?? ''), [word.key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setMine(user?.myMeaning ?? ''), [user?.myMeaning]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -68,6 +71,32 @@ export function WordPopup({ word, onClose }: { word: PopupWord; onClose: () => v
           </button>
         </div>
 
+        {word.phrase && (
+          <div className="phrase-card">
+            <div className="row between">
+              <div>
+                <span className="tag">Phrase</span> <b>{word.phrase}</b>
+              </div>
+              <button className="icon-btn" aria-label="Listen to the phrase" onClick={() => speak(word.phrase!, { voiceURI: settings.voiceURI, rate: 0.8 })}>
+                🔊
+              </button>
+            </div>
+            <Meaning lemma={word.phrase} myMeaning={phraseUser?.myMeaning} maxSenses={2} />
+            <div className="row gap">
+              <button className="btn small primary" onClick={() => act(() => setStatus(word.phrase!, 'known'))}>
+                I know this phrase
+              </button>
+              {phraseUser?.saved ? (
+                <span className="muted small">★ Saved</span>
+              ) : (
+                <button className="btn small secondary" onClick={() => act(() => saveWord(word.phrase!, word.example, word.bookId), false)}>
+                  ☆ Save phrase
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {lemmas.length > 1 && (
           <div className="chips" aria-label="Possible base words">
             {lemmas.map((l) => (
@@ -79,7 +108,7 @@ export function WordPopup({ word, onClose }: { word: PopupWord; onClose: () => v
         )}
 
         <div className="sheet-body">
-          <Meaning lemma={lemma} myMeaning={user?.myMeaning} />
+          {word.key && <Meaning lemma={lemma} myMeaning={user?.myMeaning} />}
           {word.example && <blockquote className="example">{word.example}</blockquote>}
           {editing ? (
             <div className="row">

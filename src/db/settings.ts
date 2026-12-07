@@ -16,6 +16,8 @@ export interface Settings {
   meaningLanguage: 'both' | 'en' | 'ur';
   fontSize: number; // px
   highlight: boolean;
+  /** mark idioms whose words you all know ("put up with") */
+  markPhrases: boolean;
   showRoman: boolean;
   voiceURI: string;
   speechRate: number;
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   meaningLanguage: 'both',
   fontSize: 20,
   highlight: true,
+  markPhrases: true,
   showRoman: true,
   voiceURI: '',
   speechRate: 0.9,

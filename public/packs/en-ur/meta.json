@@ -4,6 +4,7 @@
   "target": "ur",
   "version": 1,
   "lemmas": 50000,
+  "phrases": 15937,
   "testBands": 20,
   "bandSize": 1000,
   "dictChunks": 20,

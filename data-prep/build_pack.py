@@ -264,12 +264,15 @@ def build(raw: Path, out: Path) -> None:
     fake = make_pseudowords(rnd, set(wk) | set(forms), 40)
     (out / "test-words.json").write_text(json.dumps({"bands": bands, "fake": fake}, indent=0), encoding="utf-8")
 
-    # ---- 5. write words/lemmas/meta -----------------------------------------------
+    # ---- 5. phrases (Phase 4) -------------------------------------------------------
+    n_phrases = build_phrases(raw, out, rank, hi_ur, strip)
+
+    # ---- 6. write words/lemmas/meta -----------------------------------------------
     (out / "words.json").write_text(json.dumps(ranked, separators=(",", ":")), encoding="utf-8")
     (out / "lemmas.json").write_text(json.dumps(lemmas, separators=(",", ":"), sort_keys=True), encoding="utf-8")
     meta = {
         "id": "en-ur", "source": "en", "target": "ur", "version": 1,
-        "lemmas": len(ranked), "testBands": TEST_BANDS, "bandSize": BAND, "dictChunks": n_chunks, "chunkSize": CHUNK,
+        "lemmas": len(ranked), "phrases": n_phrases, "testBands": TEST_BANDS, "bandSize": BAND, "dictChunks": n_chunks, "chunkSize": CHUNK,
         "stats": dict(stats),
         "credits": [
             "Word frequencies: wordfreq by Robyn Speer et al. (data CC BY-SA 4.0)",
@@ -282,6 +285,71 @@ def build(raw: Path, out: Path) -> None:
     (out / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print(f"lemmas.json forms: {len(lemmas):,}")
     print("dictionary:", dict(stats))
+
+
+POS_ORDER = {"adv": 0, "prep": 1, "prep_phrase": 1, "conj": 2, "verb": 3, "phrase": 4, "adj": 6}
+SLOT_WORDS = {"one's", "someone", "somebody", "something", "oneself", "someone's", "anyone", "anything", "sb", "sth"}
+N_PHRASES = 20000
+JUNK_GLOSS = ("Used other than", "An emphatic particle", "Elaboration of", "Misspelling of", "Alternative form of")
+
+
+def build_phrases(raw: Path, out: Path, rank: dict, hi_ur: dict, strip) -> int:
+    """phrases.json: {"put up with": {"s": [english...], "u": [[urdu, roman]...], "r": rank}}.
+    Only phrases whose words are all in the pack, without slots like "someone", ranked by
+    wordfreq's estimate of the phrase frequency. The app marks a phrase in the reader when
+    every word in it is known but the phrase is not: the blind spot of word-level coverage."""
+    merged: dict[str, dict] = {}
+    with (raw / "en-phrases.jsonl").open(encoding="utf-8") as f:
+        for line in f:
+            e = json.loads(line)
+            words = e["w"].split()
+            if any(w in SLOT_WORDS for w in words):
+                continue
+            if any(g.startswith(JUNK_GLOSS) for g in e["g"][:1]):
+                continue  # "Used other than figuratively...", "An emphatic particle."
+            # two very common words ("to the", "in it") would be flagged all over every page;
+            # keep such pairs only when they are idioms, adverbs or conjunctions ("of course", "in that")
+            if len(words) == 2 and all(rank.get(w, 1e9) <= 60 for w in words) and not (
+                    e["idiom"] or e["p"] in ("adv", "conj")):
+                continue
+            m = merged.setdefault(e["w"], {"s": [], "u": [], "idiom": False})
+            m["idiom"] |= e["idiom"]
+            for g in e["g"][:2]:
+                g = g if len(g) <= 120 else g[:117].rsplit(" ", 1)[0] + "…"
+                if g not in [x for _, x in m["s"]]:
+                    m["s"].append((POS_ORDER.get(e["p"], 5), g))
+            seen = {u for u, _ in m["u"]}
+            for t in e["ur"]:
+                u = strip(t["w"])
+                if u and u not in seen and len(m["u"]) < 3:
+                    seen.add(u)
+                    m["u"].append([u, t["r"]])
+            if not e["ur"]:
+                for t in e["hi"]:
+                    for u in hi_ur.get(t["w"], [])[:1]:
+                        u = strip(u)
+                        if u and u not in seen and len(m["u"]) < 3:
+                            seen.add(u)
+                            m["u"].append([u, t["r"]])
+    scored = sorted(merged, key=lambda p: -wordfreq.word_frequency(p, "en"))
+    keep = scored[:N_PHRASES]
+    no_mark = {l.strip() for l in (Path(__file__).parent / "phrase-no-mark.txt").read_text().splitlines()
+               if l.strip() and not l.startswith("#")}
+    res = {}
+    for i, p in enumerate(keep):
+        m = merged[p]
+        if p in no_mark:
+            m["idiom"] = False
+        # adverb/preposition meanings first ("of course" = naturally, not the rare adjective)
+        entry = {"s": [g for _, g in sorted(m["s"], key=lambda t: t[0])][:2], "r": i + 1}
+        if m["u"]:
+            entry["u"] = m["u"]
+        if m["idiom"]:
+            entry["i"] = 1
+        res[p] = entry
+    (out / "phrases.json").write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"phrases: {len(res):,} (of {len(merged):,}); top 20: {keep[:20]}")
+    return len(res)
 
 
 ONSETS = ["b", "bl", "br", "c", "cl", "cr", "d", "dr", "f", "fl", "fr", "g", "gl", "gr", "h", "j", "l", "m",

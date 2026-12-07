@@ -8,8 +8,12 @@ const read = <T>(f: string): T => JSON.parse(readFileSync(join(dir, f), 'utf-8')
 
 let cached: Pack | undefined;
 export function loadPack(): Pack {
-  cached ??= new Pack(read<PackMeta>('meta.json'), read<string[]>('words.json'), read('lemmas.json'), async (i) =>
-    read(`dict-${String(i).padStart(2, '0')}.json`),
+  cached ??= new Pack(
+    read<PackMeta>('meta.json'),
+    read<string[]>('words.json'),
+    read('lemmas.json'),
+    async (i) => read(`dict-${String(i).padStart(2, '0')}.json`),
+    async () => read('phrases.json'),
   );
   return cached;
 }

@@ -17,6 +17,11 @@ import sys
 from pathlib import Path
 
 WORD_RE = re.compile(r"^[a-z][a-z'-]*$")  # single lowercase English word
+PHRASE_RE = re.compile(r"^[a-z']+(?: [a-z']+){1,3}$")  # 2-4 lowercase words: "put up with"
+# slang/informal phrase senses ("can it" = shut up) would be flagged in ordinary formal text
+PHRASE_SKIP_TAGS = {"slang", "vulgar", "offensive", "derogatory", "Internet",
+                    "euphemistic", "jargon", "nautical", "military"}
+PHRASE_POS = {"verb", "phrase", "prep_phrase", "adv", "conj", "prep", "adj"}
 SKIP_POS = {"name", "character", "symbol", "prefix", "suffix", "infix", "interfix", "affix", "punct", "abbrev"}
 SKIP_SENSE_TAGS = {"obsolete", "archaic", "rare", "dialectal", "nonstandard", "misspelling"}
 BAD_LINK_TAGS = {"obsolete", "rare", "dialectal", "nonstandard", "misspelling", "abbreviation", "colloquial",
@@ -29,8 +34,9 @@ def clean_gloss(g: str) -> str:
 
 
 def extract_en(src: Path, dst: Path) -> None:
-    n_in = n_out = 0
-    with src.open(encoding="utf-8") as f, dst.open("w", encoding="utf-8") as out:
+    n_in = n_out = n_ph = 0
+    with src.open(encoding="utf-8") as f, dst.open("w", encoding="utf-8") as out, \
+            dst.with_name("en-phrases.jsonl").open("w", encoding="utf-8") as ph_out:
         for line in f:
             n_in += 1
             # cheap pre-filter before json.loads (the file is huge)
@@ -39,6 +45,9 @@ def extract_en(src: Path, dst: Path) -> None:
             e = json.loads(line)
             word = e.get("word", "")
             pos = e.get("pos", "")
+            if pos in PHRASE_POS and PHRASE_RE.match(word):
+                n_ph += extract_phrase(e, ph_out)
+                continue
             if pos in SKIP_POS or not WORD_RE.match(word):
                 continue
             glosses, rare_glosses, form_of = [], [], []
@@ -75,7 +84,29 @@ def extract_en(src: Path, dst: Path) -> None:
             out.write(json.dumps({"w": word, "p": pos, "g": glosses[:4], "fo": form_of[:3],
                                   "f": forms, "ur": ur[:8], "hi": hi[:8]}, ensure_ascii=False) + "\n")
             n_out += 1
-    print(f"en: read {n_in:,} lines, kept {n_out:,} entries -> {dst}")
+    print(f"en: read {n_in:,} lines, kept {n_out:,} entries -> {dst}; {n_ph:,} phrases")
+
+
+def extract_phrase(e, out) -> int:
+    """Multi-word entries ("put up with", "by and large") with their meanings."""
+    glosses, idiom = [], False
+    for s in e.get("senses", []):
+        tags = set(s.get("tags", []))
+        if s.get("form_of") or s.get("alt_of") or tags & (SKIP_SENSE_TAGS | PHRASE_SKIP_TAGS):
+            continue
+        for g in s.get("glosses", [])[:1]:
+            glosses.append(clean_gloss(g))
+            idiom = idiom or "idiomatic" in tags
+    if not glosses:
+        return 0
+    trans = list(e.get("translations", []))
+    for s in e.get("senses", []):
+        trans += s.get("translations", [])
+    ur = [{"w": t["word"], "r": t.get("roman", "")} for t in trans if t.get("lang_code") == "ur" and t.get("word")]
+    hi = [{"w": t["word"], "r": t.get("roman", "")} for t in trans if t.get("lang_code") == "hi" and t.get("word")]
+    out.write(json.dumps({"w": e["word"], "p": e["pos"], "g": glosses[:3], "ur": ur[:4], "hi": hi[:4],
+                          "idiom": idiom}, ensure_ascii=False) + "\n")
+    return 1
 
 
 def extract_ur_reverse(src: Path, dst: Path) -> None:

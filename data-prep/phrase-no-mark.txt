@@ -1,0 +1,34 @@
+# Phrases that are idioms in Wiktionary but almost always literal in ordinary prose.
+# They keep their meaning (shown when tapped) but are never marked in the reader.
+# One per line; found by reading Russell chapters. Add more as you meet them.
+can it
+and change
+have at
+and such
+all there
+and all
+in on
+as of
+be along
+line in
+sit in
+sit around
+lay on
+call in
+come by
+come in
+come to
+go out
+go away
+go far
+see things
+in the world
+on the table
+in shape
+in the way
+in the dark
+all over
+all that
+give out
+want to know
+find out

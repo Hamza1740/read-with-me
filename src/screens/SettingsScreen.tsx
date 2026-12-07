@@ -61,6 +61,14 @@ export function SettingsScreen() {
         <span>Underline new words</span>
         <input type="checkbox" checked={settings.highlight} onChange={(e) => setSetting('highlight', e.target.checked)} />
       </label>
+      <label className="field row between">
+        <span>
+          Mark idioms
+          <br />
+          <span className="small muted">Phrases like “put up with” whose words you know but whose meaning is different</span>
+        </span>
+        <input type="checkbox" checked={settings.markPhrases} onChange={(e) => setSetting('markPhrases', e.target.checked)} />
+      </label>
       <label className="field">
         <span>Meanings in</span>
         <select className="input" value={settings.meaningLanguage} onChange={(e) => setSetting('meaningLanguage', e.target.value as never)}>
