@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../app/AppContext';
 import { href } from '../app/router';
-import { getVoices, speak, speechSupported } from '../app/speech';
+import { saveTextFile } from '../app/files';
+import { getVoices, speak, speechSupported, type Voice } from '../app/speech';
 import { Screen } from '../components/Layout';
 import { exportBackup, importBackup } from '../db/actions';
 
 export function SettingsScreen() {
   const { settings, setSetting } = useApp();
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [voices, setVoices] = useState<Voice[]>([]);
   const [msg, setMsg] = useState('');
 
   useEffect(() => {
@@ -16,12 +17,7 @@ export function SettingsScreen() {
 
   const doExport = async () => {
     const data = await exportBackup();
-    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `read-with-me-backup-${new Date().toLocaleDateString('en-CA')}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    await saveTextFile(`read-with-me-backup-${new Date().toLocaleDateString('en-CA')}.json`, JSON.stringify(data));
     await setSetting('lastBackupAt', Date.now());
     setMsg(`Backup saved: ${data.words.length} words, ${data.books.length} books.`);
   };

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../app/AppContext';
+import { saveTextFile } from '../app/files';
 import { go, href } from '../app/router';
 import { coverage, label, LABEL_TEXT } from '../core/coverage';
 import { prepList } from '../core/prep';
@@ -50,11 +51,7 @@ export function BookScreen({ id }: { id: number }) {
                   'Share this book’s word list (word counts per chapter, no text)?\n\nOK = include one short example sentence per word\nCancel = counts only',
                 );
                 const data = await exportWordList(id, pack, withEx);
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-                a.download = `${book.title.replace(/[^\w\s-]/g, '').trim() || 'book'} - word list.json`;
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                await saveTextFile(`${book.title.replace(/[^\w\s-]/g, '').trim() || 'book'} - word list.json`, JSON.stringify(data));
               }}
             >
               Share word list (no text)
