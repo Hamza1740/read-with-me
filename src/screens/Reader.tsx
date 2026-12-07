@@ -14,6 +14,7 @@ import { useApp } from '../app/AppContext';
 import { href } from '../app/router';
 import { speak, stopSpeaking } from '../app/speech';
 import { analyze, type Analysis } from '../core/analyze';
+import { alignParagraphs } from '../core/chapters';
 import { coverage, keyKnown } from '../core/coverage';
 import type { PhraseIndex, PhraseMatch } from '../core/phrases';
 import { prepList } from '../core/prep';
@@ -75,6 +76,14 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
       return !inf || inf.name || inf.keys.every((k) => keyKnown(k, isKnown));
     });
   };
+  // ---- side-by-side translation (Phase 4) ----------------------------------------------
+  const aligned = useMemo(
+    () => (chapter.translation ? alignParagraphs(paras.length, chapter.translation) : []),
+    [chapter.translation, paras.length],
+  );
+  const showTr = settings.sideBySide && aligned.length > 0;
+  const [editTr, setEditTr] = useState(false);
+
   const [popup, setPopup] = useState<PopupWord | null>(null);
   const [speaking, setSpeaking] = useState<number | null>(null);
   const [toast, setToast] = useState('');
@@ -276,6 +285,18 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
               <span>{settings.fontSize}px</span>
               <button onClick={() => setSetting('fontSize', Math.min(34, settings.fontSize + 2))}>A+</button>
             </div>
+            {chapter.translation && (
+              <label className="row between">
+                Show translation
+                <input type="checkbox" checked={settings.sideBySide} onChange={(e) => setSetting('sideBySide', e.target.checked)} />
+              </label>
+            )}
+            <button
+              onClick={(e) => {
+                (e.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');
+                setEditTr(true);
+              }}
+            >{chapter.translation ? 'Edit translation…' : 'Add a translation (side by side)…'}</button>
             <label className="row between">
               Mark idioms
               <input type="checkbox" checked={settings.markPhrases} onChange={(e) => setSetting('markPhrases', e.target.checked)} />
@@ -290,8 +311,8 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
 
       <div ref={container} className={`reader-text ${settings.highlight ? 'hl' : ''}`} onClick={onTap} lang="en">
         {paras.map((tis, p) => (
+          <ParagraphWithTranslation key={p} translation={showTr ? aligned[p] : undefined}>
           <Paragraph
-            key={p}
             p={p}
             tis={tis}
             a={a}
@@ -306,6 +327,7 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
               })
               .join('')}
           />
+          </ParagraphWithTranslation>
         ))}
         <div id="chapter-end" className="chapter-end">
           <p className="muted">End of “{chapter.title}”</p>
@@ -345,6 +367,55 @@ function ReaderView({ chapter }: { chapter: Chapter & { text: string } }) {
         </div>
       )}
       {popup && <WordPopup word={popup} onClose={() => setPopup(null)} />}
+      {editTr && <TranslationSheet chapter={chapter} onClose={() => setEditTr(false)} />}
+    </div>
+  );
+}
+
+function ParagraphWithTranslation({ translation, children }: { translation?: string; children: React.ReactNode }) {
+  if (!translation) return <>{children}</>;
+  return (
+    <div className="pair">
+      {children}
+      <div className="translation urdu-auto" dir="auto" lang="ur">
+        {translation}
+      </div>
+    </div>
+  );
+}
+
+/** Paste or edit a translation of this chapter (e.g. an Urdu edition the reader owns). */
+function TranslationSheet({ chapter, onClose }: { chapter: Chapter; onClose: () => void }) {
+  const [text, setText] = useState(chapter.translation ?? '');
+  const save = async (value: string | undefined) => {
+    await db.chapters.update(chapter.id!, { translation: value });
+    onClose();
+  };
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-label="Translation" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-head">
+          <div className="sheet-word">Translation</div>
+          <button className="icon-btn" aria-label="Close" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+        <p className="small muted">
+          Paste a translation of “{chapter.title}”. Keep a blank line between paragraphs; each one is shown under the matching
+          English paragraph.
+        </p>
+        <textarea className="input textarea urdu-auto" dir="auto" value={text} onChange={(e) => setText(e.target.value)} />
+        <div className="row gap">
+          <button className="btn primary grow" onClick={() => save(text.trim() || undefined)}>
+            Save
+          </button>
+          {chapter.translation && (
+            <button className="btn ghost" onClick={() => save(undefined)}>
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

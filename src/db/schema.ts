@@ -59,6 +59,8 @@ export interface Chapter {
   maxPara?: number;
   paraCount?: number;
   prepDoneAt?: number;
+  /** a translation the user pasted, for side-by-side reading (Phase 4); paragraphs split on blank lines */
+  translation?: string;
 }
 
 export interface ReadSession {

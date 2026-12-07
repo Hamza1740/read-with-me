@@ -18,6 +18,8 @@ export interface Settings {
   highlight: boolean;
   /** mark idioms whose words you all know ("put up with") */
   markPhrases: boolean;
+  /** show the pasted translation under each paragraph */
+  sideBySide: boolean;
   showRoman: boolean;
   voiceURI: string;
   speechRate: number;
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: 20,
   highlight: true,
   markPhrases: true,
+  sideBySide: true,
   showRoman: true,
   voiceURI: '',
   speechRate: 0.9,

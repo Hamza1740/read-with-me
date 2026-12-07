@@ -110,3 +110,25 @@ export function guessTitle(text: string): string {
   const first = text.trim().split('\n')[0]?.trim() ?? '';
   return first.length > 0 && first.length < 80 ? first : 'Untitled';
 }
+
+/**
+ * Side-by-side reading: which translated paragraph goes with source paragraph i.
+ * Same count: 1-to-1. Different counts (a translator merged or split paragraphs):
+ * proportional position, which keeps the two texts roughly level on screen.
+ */
+export function alignParagraphs(sourceCount: number, translation: string): (string | undefined)[] {
+  const tr = translation
+    .replace(/\r\n?/g, '\n')
+    .split(/\n\s*\n|\n(?=\S)/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (sourceCount === 0 || tr.length === 0) return Array(sourceCount).fill(undefined);
+  if (tr.length === sourceCount) return tr;
+  const out: (string | undefined)[] = Array(sourceCount).fill(undefined);
+  // each translated paragraph is shown under the source paragraph at the same relative position
+  tr.forEach((p, j) => {
+    const i = Math.min(sourceCount - 1, Math.floor((j / tr.length) * sourceCount));
+    out[i] = out[i] ? `${out[i]}\n\n${p}` : p;
+  });
+  return out;
+}

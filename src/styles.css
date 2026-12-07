@@ -270,3 +270,10 @@ a.card { text-decoration: none; color: var(--text); }
   display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 999px;
   background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 6px 20px rgb(0 0 0 / 0.15); font-size: 0.9rem;
 }
+.pair { margin-bottom: 1.2em; }
+.pair > p { margin-bottom: 0.4em; }
+.translation {
+  font-size: calc(var(--reader-font) * 0.95); line-height: 2.1; color: var(--muted);
+  border-inline-start: 3px solid var(--line); padding-inline-start: 10px; white-space: pre-line;
+}
+.translation:dir(rtl) { font-family: 'Noto Nastaliq Urdu', serif; }

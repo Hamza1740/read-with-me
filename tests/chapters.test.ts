@@ -30,3 +30,21 @@ describe('plain text books', () => {
     expect(ch[0].title).toBe('Part 1');
   });
 });
+
+import { alignParagraphs } from '../src/core/chapters';
+
+describe('side-by-side alignment', () => {
+  it('matches paragraphs 1-to-1 when counts agree', () => {
+    expect(alignParagraphs(3, 'الف\n\nب\n\nج')).toEqual(['الف', 'ب', 'ج']);
+  });
+  it('spreads a shorter translation proportionally, never losing text', () => {
+    const out = alignParagraphs(6, 'a\n\nb\n\nc');
+    expect(out.filter(Boolean)).toEqual(['a', 'b', 'c']);
+    expect(out[0]).toBe('a');
+  });
+  it('merges extra translated paragraphs into the nearest source paragraph', () => {
+    const out = alignParagraphs(2, 'a\n\nb\n\nc\n\nd');
+    expect(out.join('|')).toBe('a\n\nb|c\n\nd');
+  });
+  it('empty translation gives nothing', () => expect(alignParagraphs(2, '  ')).toEqual([undefined, undefined]));
+});
