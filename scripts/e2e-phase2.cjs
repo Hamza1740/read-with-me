@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const S = (process.argv[2] ?? 'test-results') + '/';
 fs.mkdirSync(S, { recursive: true });
-const URL = 'http://localhost:4173/';
+const URL = process.env.APP_URL || 'http://localhost:4173/';
 
 (async () => {
   const browser = await chromium.launch();

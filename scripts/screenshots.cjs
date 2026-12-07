@@ -2,7 +2,7 @@
 const { chromium, devices } = require('playwright');
 const path = require('path');
 const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
-const URL = 'http://localhost:4173/';
+const URL = process.env.APP_URL || 'http://localhost:4173/';
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ ...devices['Pixel 7'] });

@@ -1,3 +1,4 @@
+const BASE = process.env.APP_URL || 'http://localhost:4173/';
 const { chromium, devices } = require('playwright');
 // Usage: npm run build && npx vite preview --port 4173 && node scripts/e2e-check.cjs [screenshot-dir]
 const S = (process.argv[2] ?? 'test-results') + '/';
@@ -9,7 +10,7 @@ require('fs').mkdirSync(S, { recursive: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push('console: ' + m.text()));
-  await page.goto('http://localhost:4173/');
+  await page.goto(BASE + '');
   await page.waitForSelector('text=Read With Me');
   await page.screenshot({ path: S + '01-home.png' });
 
@@ -33,7 +34,7 @@ require('fs').mkdirSync(S, { recursive: true });
   await page.screenshot({ path: S + '03-result.png' });
 
   // import the Russell book as .txt
-  await page.goto('http://localhost:4173/#/add');
+  await page.goto(BASE + '#/add');
   await page.setInputFiles('input[type=file]', require('path').join(__dirname, '..', 'tests', 'fixtures', 'pg5827.txt'));
   await page.waitForSelector('text=Chapters', { timeout: 30000 });
   await page.screenshot({ path: S + '04-book.png', fullPage: false });
@@ -73,26 +74,26 @@ require('fs').mkdirSync(S, { recursive: true });
   console.log('coverage before/after I know this:', before, '->', after);
   // scroll through and leave -> session saved
   for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 1500); await page.waitForTimeout(150); }
-  await page.goto('http://localhost:4173/#/notebook');
+  await page.goto(BASE + '#/notebook');
   await page.waitForSelector('text=Notebook');
   await page.waitForTimeout(500);
   console.log('notebook:', (await page.locator('.content').innerText()).replace(/\n/g, ' | ').slice(0, 300));
   await page.screenshot({ path: S + '09-notebook.png' });
-  await page.goto('http://localhost:4173/#/stats');
+  await page.goto(BASE + '#/stats');
   await page.waitForTimeout(800);
   console.log('stats:', (await page.locator('.stat-grid').innerText()).replace(/\n/g, ' | '));
   await page.screenshot({ path: S + '10-stats.png' });
-  await page.goto('http://localhost:4173/#/settings');
+  await page.goto(BASE + '#/settings');
   await page.waitForTimeout(500);
   await page.screenshot({ path: S + '11-settings.png' });
 
   // offline: service worker should serve the app and pack
-  await page.goto('http://localhost:4173/');
+  await page.goto(BASE + '');
   await page.waitForTimeout(1500);
   await ctx.setOffline(true);
   await page.reload();
   await page.waitForSelector('text=Library', { timeout: 10000 });
-  await page.goto('http://localhost:4173/#/notebook');
+  await page.goto(BASE + '#/notebook');
   await page.locator('.note-head').first().click().catch(() => {});
   await page.waitForTimeout(800);
   console.log('offline OK; notebook meaning:', (await page.locator('.note-body').first().innerText().catch(() => 'none')).replace(/\n/g, ' | ').slice(0, 200));
